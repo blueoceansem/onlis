@@ -266,7 +266,7 @@ function Solution() {
         </div>
         <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {features.map((f, i) => {
-            const [b, ic] = tones[i % 3];
+            const [b, ic] = tones[i % 3] ?? ["", ""];
             return (
               <Reveal key={f.t} delay={i * 90}>
                 <div className={`group h-full rounded-2xl border border-border border-t-4 ${b} bg-card p-7 transition-all hover:-translate-y-2 hover:shadow-card`}>
