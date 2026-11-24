@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { z } from "zod";
 import {
   ArrowRight, Check, CheckCircle2, Users, FileText, Clock, Receipt, Wallet, Percent,
-  FileSignature, Timer, ArrowLeftRight, LineChart, Plus, Scale, TrendingUp, Quote, AlertTriangle,
+  FileSignature, Timer, ArrowLeftRight, LineChart, Plus, Scale, TrendingUp, AlertTriangle,
 } from "lucide-react";
 import wordmark from "@/assets/contalexx-wordmark.png.asset.json";
 import brandIcon from "@/assets/contalexx-icon.png.asset.json";
@@ -247,12 +247,6 @@ function Case() {
               <div className="rounded-lg bg-background p-6 text-foreground shadow-card">
                 <p className="text-5xl font-extrabold text-primary">1 <span className="text-2xl">tarde</span></p>
                 <p className="mt-2 text-sm text-muted-foreground">com o ContaLexx</p>
-              </div>
-            </Reveal>
-            <Reveal delay={450} className="col-span-2">
-              <div className="flex items-start gap-4 rounded-lg border border-dashed border-background/40 bg-background/10 p-6">
-                <Quote className="h-8 w-8 shrink-0 animate-float text-lime" />
-                <p className="text-sm italic text-primary-foreground/90">Espaço reservado para o depoimento do sócio do escritório parceiro e sua logo (mediante autorização).</p>
               </div>
             </Reveal>
           </div>
