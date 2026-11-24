@@ -161,7 +161,7 @@
 html { scroll-behavior: smooth; scroll-padding-top: 96px; }
 body { font-family: var(--font-sans); }
 * { letter-spacing: 0; }
-.hero-background { object-position: center; }
+.hero-background { object-position: center; mask-image: linear-gradient(to right, transparent, var(--foreground) 80%); }
 @media (max-width: 767px) { .hero-background { object-position: 40% center; opacity: .45; } }
 
 @utility shadow-cta { box-shadow: var(--shadow-cta); }
