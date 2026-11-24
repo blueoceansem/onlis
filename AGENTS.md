@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Reference-site media is imported through CDN asset pointers, and visual roles are defined in global semantic tokens so the brand stays consistent across sections.

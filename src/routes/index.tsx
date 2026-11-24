@@ -5,7 +5,11 @@ import {
   ArrowRight, Check, CheckCircle2, Users, FileText, Clock, Receipt, Wallet, Percent,
   FileSignature, Timer, ArrowLeftRight, LineChart, Plus, Scale, TrendingUp, Quote, AlertTriangle,
 } from "lucide-react";
-import logo from "@/assets/onlis_logo.png.asset.json";
+import wordmark from "@/assets/contalexx-wordmark.png.asset.json";
+import brandIcon from "@/assets/contalexx-icon.png.asset.json";
+import heroBackground from "@/assets/contalexx-background.png.asset.json";
+import dashboard from "@/assets/contalexx-dashboard.png.asset.json";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -21,10 +25,11 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const logoStyle = { "--logo-url": `url(${logo.url})` } as CSSProperties;
-
 function Logo({ className = "" }: { className?: string }) {
-  return <span role="img" aria-label="Onlis" style={logoStyle} className={`logo-mask inline-block aspect-[1920/570] ${className}`} />;
+  return <span role="img" aria-label="ContaLexx" className={`inline-flex shrink-0 items-center gap-3 ${className}`}>
+    <img src={brandIcon.url} alt="" className="h-9 w-10 object-contain" />
+    <span className="logo-mask inline-block h-6 w-28 bg-current" style={{ "--logo-url": `url(${wordmark.url})` } as CSSProperties} />
+  </span>;
 }
 
 function useReveal() {
@@ -44,37 +49,21 @@ function Reveal({ children, className = "", delay = 0, variant = "" }: { childre
 }
 
 function Pill({ children, tone = "soft" }: { children: ReactNode; tone?: "soft" | "solid" | "light" }) {
-  const t = tone === "solid" ? "bg-primary text-primary-foreground" : tone === "light" ? "bg-background/20 text-primary-foreground" : "bg-primary-soft text-primary";
-  return <span className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold ${t}`}>{children}</span>;
+  return <span className={`inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-normal ${tone === "light" ? "text-primary-foreground/70" : "text-muted-foreground"}`}><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-secondary" />{children}</span>;
 }
 
-function CtaButton({ children, href = "#demo", variant = "orange" }: { children: ReactNode; href?: string; variant?: "orange" | "white" }) {
-  const v = variant === "orange" ? "bg-secondary text-secondary-foreground shadow-cta" : "bg-background text-primary";
-  return (
-    <a href={href} className={`group inline-flex items-center gap-3 rounded-full px-8 py-4 text-base font-semibold transition-all hover:-translate-y-1 hover:scale-[1.02] ${v}`}>
-      {children}
-      <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
-    </a>
-  );
+function CtaButton({ children, href = "#demo", variant = "lime" }: { children: ReactNode; href?: string; variant?: "lime" | "light" }) {
+  return <Button asChild variant={variant === "lime" ? "secondary" : "outline"} className="group h-auto min-h-12 max-w-full whitespace-normal rounded-md px-6 py-4 text-left text-sm font-semibold shadow-cta transition-transform hover:-translate-y-0.5">
+    <a href={href}>{children}<ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" /></a>
+  </Button>;
 }
 
-/* Shapes like the reference: rounded "pill" rectangle + circle */
-function PillShape({ className = "", tone = "bg-primary/10" }: { className?: string; tone?: string }) {
-  return (
-    <div aria-hidden className={`pointer-events-none absolute ${className}`}>
-      <div className={`relative h-full w-full rounded-full ${tone}`}>
-        <div className={`absolute right-0 top-0 aspect-square h-full rounded-full ${tone}`} />
-      </div>
-    </div>
-  );
+function PillShape({ className = "", tone = "border-background/10" }: { className?: string; tone?: string }) {
+  return <div aria-hidden className={`pointer-events-none absolute -skew-x-[35deg] border-x ${tone.replaceAll("bg-", "border-")} ${className}`} />;
 }
 
-function Wave({ fill = "fill-background", flip = false, bg = "bg-background" }: { fill?: string; flip?: boolean; bg?: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 1440 80" preserveAspectRatio="none" className={`block h-12 w-full md:h-20 ${bg} ${flip ? "rotate-180" : ""} ${fill}`}>
-      <path d="M0,40 C320,0 520,0 760,30 C1000,60 1200,70 1440,30 L1440,80 L0,80 Z" />
-    </svg>
-  );
+function Wave({ flip = false, bg = "bg-background" }: { fill?: string; flip?: boolean; bg?: string }) {
+  return <div aria-hidden className={`h-px w-full border-t border-border ${bg} ${flip ? "" : ""}`} />;
 }
 
 function Header() {
@@ -85,11 +74,10 @@ function Header() {
     return () => window.removeEventListener("scroll", f);
   }, []);
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 transition-all ${scrolled ? "border-b border-border bg-background/90 py-3 backdrop-blur" : "py-5"}`}>
+    <header className={`fixed inset-x-0 top-0 z-50 transition-all ${scrolled ? "border-b border-border bg-background/95 py-3 backdrop-blur" : "border-b border-border bg-background/95 py-4"}`}>
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6">
         <a href="#top" className="flex items-center gap-3">
-          <Logo className="h-8 bg-primary" />
-          <span className="hidden border-l border-border pl-3 text-sm font-semibold text-foreground sm:inline">ContaLexx</span>
+          <Logo className="text-foreground" />
         </a>
         <nav className="hidden items-center gap-8 text-sm font-medium text-foreground md:flex">
           <a href="#dor" className="hover:text-primary">O problema</a>
@@ -97,79 +85,21 @@ function Header() {
           <a href="#case" className="hover:text-primary">Resultado</a>
           <a href="#faq" className="hover:text-primary">FAQ</a>
         </nav>
-        <a href="#demo" className="rounded-full bg-secondary px-5 py-2.5 text-sm font-semibold text-secondary-foreground transition hover:-translate-y-0.5">Quero uma demonstração</a>
+        <Button asChild variant="secondary" className="h-auto max-w-[155px] whitespace-normal rounded-md px-4 py-2.5 text-xs font-semibold sm:max-w-none"><a href="#demo">Quero uma demonstração</a></Button>
       </div>
     </header>
   );
 }
 
-function HeroMockup() {
-  const rows = [
-    { n: "Dra. Helena M.", r: "Sócia · 30%", v: "R$ 18.420", c: "bg-primary" },
-    { n: "Dr. Rafael S.", r: "Sócio · 25%", v: "R$ 15.350", c: "bg-secondary" },
-    { n: "Camila T.", r: "Associada · 12%", v: "R$ 7.368", c: "bg-lime" },
-  ];
-  return (
-    <div className="relative">
-      <div className="absolute -left-10 -top-10 h-40 w-40 animate-float-slow rounded-full bg-lime-soft" />
-      <div className="absolute -bottom-8 -right-6 h-32 w-32 animate-float rounded-full bg-secondary-soft" />
-      <div className="relative rounded-3xl border border-border bg-card p-6 shadow-card">
-        <div className="mb-5 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">Fechamento de comissões</p>
-            <p className="text-lg font-bold text-foreground">Novembro</p>
-          </div>
-          <span className="flex items-center gap-2 rounded-full bg-lime-soft px-3 py-1 text-xs font-semibold text-foreground">
-            <span className="h-2 w-2 animate-pulse-dot rounded-full bg-lime" /> Calculado automaticamente
-          </span>
-        </div>
-        <div className="space-y-3">
-          {rows.map((r, i) => (
-            <Reveal key={r.n} delay={300 + i * 150} variant="reveal-right">
-              <div className="flex items-center justify-between rounded-2xl bg-muted p-3">
-                <div className="flex items-center gap-3">
-                  <span className={`grid h-10 w-10 place-items-center rounded-full ${r.c} text-sm font-bold text-primary-foreground`}>{r.n.split(" ")[1]?.[0]}</span>
-                  <div><p className="text-sm font-semibold text-foreground">{r.n}</p><p className="text-xs text-muted-foreground">{r.r}</p></div>
-                </div>
-                <p className="text-sm font-bold text-foreground">{r.v}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-        <div className="mt-5 grid grid-cols-3 gap-3">
-          <div className="col-span-2 rounded-2xl bg-primary-soft p-4">
-            <p className="text-xs font-medium text-primary">Fluxo de caixa</p>
-            <div className="mt-3 flex h-16 items-end gap-1.5">
-              {[40, 65, 50, 80, 60, 95, 75].map((h, i) => (
-                <div key={i} className="flex-1 animate-bar rounded-t-md bg-primary" style={{ height: `${h}%`, animationDelay: `${i * 120}ms` }} />
-              ))}
-            </div>
-          </div>
-          <div className="rounded-2xl bg-secondary p-4 text-secondary-foreground">
-            <Receipt className="h-5 w-5 animate-wiggle" />
-            <p className="mt-3 text-2xl font-extrabold">12</p>
-            <p className="text-xs">NFS-e emitidas</p>
-          </div>
-        </div>
-      </div>
-      <div className="absolute -left-8 bottom-16 hidden animate-float rounded-2xl bg-lime px-4 py-3 shadow-card md:block">
-        <p className="text-sm font-bold text-foreground">IPCA aplicado</p>
-        <p className="text-xs text-foreground/70">8 contratos reajustados</p>
-      </div>
-    </div>
-  );
-}
-
 function Hero() {
   return (
-    <section id="top" className="relative overflow-hidden bg-background pb-24 pt-36 md:pt-44">
-      <PillShape className="-right-24 top-10 h-56 w-[28rem] animate-float-slow" tone="bg-primary/8" />
-      <PillShape className="-left-20 bottom-10 h-32 w-64" tone="bg-secondary/10" />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-6 lg:grid-cols-2">
+    <section id="top" className="relative overflow-hidden bg-background pb-20 pt-32 md:pb-24 md:pt-40">
+      <img src={heroBackground.url} alt="" fetchPriority="high" className="hero-background absolute inset-0 h-full w-full object-cover" />
+      <div className="relative mx-auto max-w-7xl px-6">
         <div>
-          <Reveal><Pill><span className="h-2 w-2 animate-pulse-dot rounded-full bg-lime" />ContaLexx by Onlis</Pill></Reveal>
+          <Reveal><Pill>ContaLexx by Onlis</Pill></Reveal>
           <Reveal delay={100}>
-            <h1 className="mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-6xl">
+            <h1 className="mt-6 max-w-3xl text-4xl font-bold leading-[1.12] text-foreground md:text-5xl">
               A gestão financeira do seu escritório de advocacia, <span className="text-primary">finalmente feita</span> <span className="text-secondary">para advogados.</span>
             </h1>
           </Reveal>
@@ -180,14 +110,14 @@ function Hero() {
           </Reveal>
           <Reveal delay={300} className="mt-8"><CtaButton>Quero ver o ContaLexx funcionando</CtaButton></Reveal>
           <Reveal delay={400}>
-            <ul className="mt-8 flex flex-col gap-3 text-sm text-foreground sm:flex-row sm:flex-wrap sm:gap-x-6">
+            <ul className="mt-8 flex flex-col gap-3 text-sm text-foreground sm:max-w-xl sm:gap-3">
               {["Feito exclusivamente para escritórios de advocacia", "Comissões calculadas automaticamente", "Mais de 20 anos de experiência em sistemas de gestão"].map((s) => (
                 <li key={s} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-lime" />{s}</li>
               ))}
             </ul>
           </Reveal>
         </div>
-        <Reveal variant="reveal-zoom" delay={200}><HeroMockup /></Reveal>
+        
       </div>
     </section>
   );
@@ -207,23 +137,23 @@ function Pain() {
       <div className="mx-auto max-w-7xl px-6">
         <Reveal><Pill>O problema</Pill></Reveal>
         <Reveal delay={100}>
-          <h2 className="mt-5 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight text-foreground md:text-5xl">
+          <h2 className="mt-5 max-w-3xl text-3xl font-bold leading-tight text-foreground md:text-4xl">
             Seu escritório cresceu. <span className="text-secondary">A planilha do financeiro, não.</span>
           </h2>
         </Reveal>
         <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {pains.map((p, i) => (
             <Reveal key={p.t} delay={i * 100}>
-              <div className={`group h-full rounded-2xl border border-border border-t-4 ${p.c} bg-card p-7 transition-all hover:-translate-y-2 hover:shadow-card`}>
-                <span className={`icon-hop grid h-12 w-12 place-items-center rounded-xl ${p.ic}`}><p.icon className="h-6 w-6" /></span>
+              <div className={`group h-full rounded-lg border border-border border-t-2 ${p.c} bg-card p-7 transition-all hover:-translate-y-2 hover:shadow-card`}>
+                <span className={`icon-hop grid h-12 w-12 place-items-center rounded-md ${p.ic}`}><p.icon className="h-6 w-6" /></span>
                 <h3 className="mt-5 text-lg font-bold text-foreground">{p.t}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.d}</p>
               </div>
             </Reveal>
           ))}
           <Reveal delay={500}>
-            <div className="relative flex h-full flex-col justify-center overflow-hidden rounded-2xl bg-primary p-7 text-primary-foreground">
-              <div className="absolute -right-10 -top-10 h-36 w-36 animate-spin-slow rounded-full border-[18px] border-primary-foreground/10" />
+            <div className="relative flex h-full flex-col justify-center overflow-hidden rounded-lg bg-primary p-7 text-primary-foreground">
+              
               <AlertTriangle className="h-8 w-8 animate-wiggle text-lime" />
               <p className="mt-4 text-xl font-bold leading-snug">O sistema jurídico cuida dos processos. Mas quem cuida do dinheiro do escritório?</p>
             </div>
@@ -251,13 +181,13 @@ const tones: [string, string][] = [
 function Solution() {
   return (
     <section id="solucao" className="relative overflow-hidden bg-background py-24">
-      <PillShape className="-right-32 top-24 h-40 w-80" tone="bg-lime/15" />
+      
       <div className="relative mx-auto max-w-7xl px-6">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
             <Reveal><Pill>Funcionalidades</Pill></Reveal>
             <Reveal delay={100}>
-              <h2 className="mt-5 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight text-foreground md:text-5xl">
+              <h2 className="mt-5 max-w-3xl text-3xl font-bold leading-tight text-foreground md:text-4xl">
                 O ContaLexx cuida do financeiro para você <span className="text-primary">voltar a advogar.</span>
               </h2>
             </Reveal>
@@ -269,8 +199,8 @@ function Solution() {
             const [b, ic] = tones[i % 3] ?? ["", ""];
             return (
               <Reveal key={f.t} delay={i * 90}>
-                <div className={`group h-full rounded-2xl border border-border border-t-4 ${b} bg-card p-7 transition-all hover:-translate-y-2 hover:shadow-card`}>
-                  <span className={`icon-hop grid h-12 w-12 place-items-center rounded-xl ${ic}`}><f.icon className="h-6 w-6" /></span>
+                <div className={`group h-full rounded-lg border border-border border-t-2 ${b} bg-card p-7 transition-all hover:-translate-y-2 hover:shadow-card`}>
+                  <span className={`icon-hop grid h-12 w-12 place-items-center rounded-md ${ic}`}><f.icon className="h-6 w-6" /></span>
                   <h3 className="mt-5 text-lg font-bold text-foreground">{f.t}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.d}</p>
                 </div>
@@ -278,6 +208,7 @@ function Solution() {
             );
           })}
         </div>
+        <Reveal className="mt-14"><img src={dashboard.url} alt="Dashboard financeiro do ContaLexx" loading="lazy" className="w-full rounded-lg border border-border shadow-card" /></Reveal>
         <Reveal className="mt-12 flex justify-center"><CtaButton>Quero uma demonstração</CtaButton></Reveal>
       </div>
     </section>
@@ -288,7 +219,7 @@ function Case() {
   return (
     <section id="case" className="relative">
       <Wave fill="fill-secondary" />
-      <div className="relative overflow-hidden bg-secondary py-20 text-secondary-foreground">
+      <div className="relative overflow-hidden bg-primary py-20 text-primary-foreground">
         <PillShape className="-left-16 bottom-6 h-28 w-56" tone="bg-background/10" />
         <PillShape className="-right-24 top-6 h-48 w-96 animate-float-slow" tone="bg-background/10" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 lg:grid-cols-2">
@@ -296,32 +227,32 @@ function Case() {
             <Reveal><Pill tone="light">Resultado real</Pill></Reveal>
             <Reveal delay={100}>
               <h2 className="mt-5 text-4xl font-extrabold leading-tight tracking-tight md:text-6xl">
-                De 15 dias <span className="text-primary">para uma tarde.</span>
+                De 15 dias <span className="text-lime">para uma tarde.</span>
               </h2>
             </Reveal>
             <Reveal delay={200}>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-secondary-foreground/90">
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-primary-foreground/90">
                 Esse era o tempo que um escritório parceiro levava para fechar as comissões dos associados. Com o ContaLexx, o fechamento que tomava duas semanas da equipe passou a ser feito em uma tarde.
               </p>
             </Reveal>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Reveal delay={150} variant="reveal-zoom">
-              <div className="rounded-2xl border border-background/30 bg-background/15 p-6 backdrop-blur">
+              <div className="rounded-lg border border-background/30 bg-background/15 p-6 backdrop-blur">
                 <p className="text-5xl font-extrabold">15 <span className="text-2xl">dias</span></p>
-                <p className="mt-2 text-sm text-secondary-foreground/80">antes, com planilha</p>
+                <p className="mt-2 text-sm text-primary-foreground/80">antes, com planilha</p>
               </div>
             </Reveal>
             <Reveal delay={300} variant="reveal-zoom">
-              <div className="rounded-2xl bg-background p-6 text-foreground shadow-card">
+              <div className="rounded-lg bg-background p-6 text-foreground shadow-card">
                 <p className="text-5xl font-extrabold text-primary">1 <span className="text-2xl">tarde</span></p>
                 <p className="mt-2 text-sm text-muted-foreground">com o ContaLexx</p>
               </div>
             </Reveal>
             <Reveal delay={450} className="col-span-2">
-              <div className="flex items-start gap-4 rounded-2xl border border-dashed border-background/40 bg-background/10 p-6">
+              <div className="flex items-start gap-4 rounded-lg border border-dashed border-background/40 bg-background/10 p-6">
                 <Quote className="h-8 w-8 shrink-0 animate-float text-lime" />
-                <p className="text-sm italic text-secondary-foreground/90">Espaço reservado para o depoimento do sócio do escritório parceiro e sua logo (mediante autorização).</p>
+                <p className="text-sm italic text-primary-foreground/90">Espaço reservado para o depoimento do sócio do escritório parceiro e sua logo (mediante autorização).</p>
               </div>
             </Reveal>
           </div>
@@ -348,7 +279,9 @@ function LeadForm({ fields, schema, cta, disqualify, micro }: { fields: Field[];
   const ref = useRef<HTMLFormElement>(null);
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(ref.current!).entries());
+    const form = ref.current;
+    if (!form) return;
+    const data = Object.fromEntries(new FormData(form).entries());
     const r = schema.safeParse(data);
     if (!r.success) {
       const errs: Record<string, string> = {};
@@ -360,7 +293,7 @@ function LeadForm({ fields, schema, cta, disqualify, micro }: { fields: Field[];
   }
   if (status !== "idle")
     return (
-      <div className="rounded-3xl bg-card p-10 text-center shadow-card">
+      <div className="rounded-lg bg-card p-10 text-center shadow-card">
         <span className="mx-auto grid h-16 w-16 animate-wiggle place-items-center rounded-full bg-lime-soft"><Check className="h-8 w-8 text-foreground" /></span>
         <h3 className="mt-6 text-2xl font-bold text-foreground">{status === "ok" ? "Recebemos seu pedido!" : "Obrigado pelo interesse!"}</h3>
         <p className="mt-3 text-muted-foreground">
@@ -370,9 +303,9 @@ function LeadForm({ fields, schema, cta, disqualify, micro }: { fields: Field[];
         </p>
       </div>
     );
-  const input = "w-full rounded-xl border border-input bg-background px-4 py-3.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15";
+  const input = "w-full rounded-md border border-input bg-background px-4 py-3.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15";
   return (
-    <form ref={ref} onSubmit={submit} noValidate className="rounded-3xl bg-card p-7 shadow-card md:p-9">
+    <form ref={ref} onSubmit={submit} noValidate className="rounded-lg bg-card p-7 shadow-card md:p-9">
       <div className="grid gap-4 md:grid-cols-2">
         {fields.map((f) => (
           <label key={f.name} className={`block ${f.options ? "md:col-span-2" : ""}`}>
@@ -389,9 +322,9 @@ function LeadForm({ fields, schema, cta, disqualify, micro }: { fields: Field[];
           </label>
         ))}
       </div>
-      <button type="submit" className="group mt-7 flex w-full items-center justify-center gap-3 rounded-full bg-secondary px-8 py-4 font-semibold text-secondary-foreground shadow-cta transition hover:-translate-y-1">
+      <Button type="submit" variant="secondary" className="group mt-7 flex h-auto w-full items-center justify-center gap-3 whitespace-normal rounded-md px-6 py-4 font-semibold shadow-cta transition hover:-translate-y-1">
         {cta}<ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
-      </button>
+      </Button>
       {micro && <p className="mt-3 text-center text-xs text-muted-foreground">{micro}</p>}
     </form>
   );
@@ -457,17 +390,17 @@ function Faq() {
       <div className="mx-auto grid max-w-7xl gap-12 px-6 lg:grid-cols-[1fr_1.5fr]">
         <div>
           <Reveal><Pill>FAQ</Pill></Reveal>
-          <Reveal delay={100}><h2 className="mt-5 text-3xl font-extrabold tracking-tight text-foreground md:text-5xl">Perguntas <span className="text-primary">frequentes</span></h2></Reveal>
+          <Reveal delay={100}><h2 className="mt-5 text-3xl font-bold text-foreground md:text-4xl">Perguntas <span className="text-primary">frequentes</span></h2></Reveal>
           <Reveal delay={200}><Scale className="mt-10 h-16 w-16 animate-float text-secondary" /></Reveal>
         </div>
         <div className="space-y-3">
           {faqs.map(([q, a], i) => (
             <Reveal key={q} delay={i * 80}>
-              <div className={`rounded-2xl border transition ${open === i ? "border-primary bg-primary-soft" : "border-border bg-card"}`}>
-                <button onClick={() => setOpen(open === i ? -1 : i)} className="flex w-full items-center justify-between gap-4 p-6 text-left font-semibold text-foreground" aria-expanded={open === i}>
+              <div className={`rounded-lg border transition ${open === i ? "border-primary bg-primary-soft" : "border-border bg-card"}`}>
+                <Button variant="ghost" onClick={() => setOpen(open === i ? -1 : i)} className="flex h-auto w-full items-center justify-between gap-4 whitespace-normal p-6 text-left font-semibold text-foreground" aria-expanded={open === i}>
                   {q}
                   <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full transition-transform ${open === i ? "rotate-45 bg-secondary text-secondary-foreground" : "bg-primary-soft text-primary"}`}><Plus className="h-4 w-4" /></span>
-                </button>
+                </Button>
                 <div className={`grid transition-all duration-300 ${open === i ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                   <p className="overflow-hidden px-6 text-muted-foreground"><span className="block pb-6">{a}</span></p>
                 </div>
@@ -487,9 +420,9 @@ function FinalCta() {
       <PillShape className="-right-20 bottom-10 h-32 w-64 animate-float-slow" tone="bg-lime/20" />
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-6 lg:grid-cols-2">
         <div>
-          <Reveal><span className="grid h-14 w-14 animate-wiggle place-items-center rounded-2xl bg-secondary text-secondary-foreground"><TrendingUp className="h-7 w-7" /></span></Reveal>
+          <Reveal><span className="grid h-14 w-14 animate-wiggle place-items-center rounded-lg bg-secondary text-secondary-foreground"><TrendingUp className="h-7 w-7" /></span></Reveal>
           <Reveal delay={100}>
-            <h2 className="mt-6 text-3xl font-extrabold leading-tight tracking-tight text-foreground md:text-5xl">
+            <h2 className="mt-6 text-3xl font-bold leading-tight text-foreground md:text-4xl">
               Tenha controle sobre cada <span className="text-primary">comissão, contrato</span> e <span className="text-secondary">recebimento</span> do seu escritório.
             </h2>
           </Reveal>
@@ -517,7 +450,7 @@ function Footer() {
   return (
     <footer className="bg-primary py-12 text-primary-foreground">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-6 md:flex-row">
-        <Logo className="h-9 bg-primary-foreground" />
+        <Logo className="text-primary-foreground" />
         <p className="text-sm text-primary-foreground/75">ContaLexx by Onlis · © {new Date().getFullYear()}</p>
       </div>
     </footer>
