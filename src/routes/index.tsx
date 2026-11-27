@@ -261,13 +261,11 @@ const baseSchema = {
   nome: z.string().trim().min(2, "Informe seu nome").max(100),
   whatsapp: z.string().trim().regex(/^[\d\s()+-]{10,20}$/, "WhatsApp inválido"),
   email: z.string().trim().email("E-mail inválido").max(255),
-  escritorio: z.string().trim().min(2, "Informe o nome do escritório").max(150),
-  advogados: z.string().min(1, "Selecione uma opção"),
 };
 
 type Field = { name: string; label: string; type?: string; options?: string[]; placeholder?: string };
 
-function LeadForm({ fields, schema, cta, disqualify, micro }: { fields: Field[]; schema: z.ZodTypeAny; cta: string; disqualify: string; micro?: string }) {
+function LeadForm({ fields, schema, cta, disqualify, micro }: { fields: Field[]; schema: z.ZodTypeAny; cta: string; disqualify?: string; micro?: string }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<"idle" | "ok" | "dq">("idle");
   const ref = useRef<HTMLFormElement>(null);
@@ -283,7 +281,7 @@ function LeadForm({ fields, schema, cta, disqualify, micro }: { fields: Field[];
       setErrors(errs); return;
     }
     setErrors({});
-    setStatus(data["advogados"] === disqualify ? "dq" : "ok");
+    setStatus(Boolean(disqualify) && data["advogados"] === disqualify ? "dq" : "ok");
   }
   if (status !== "idle")
     return (
@@ -325,7 +323,11 @@ function LeadForm({ fields, schema, cta, disqualify, micro }: { fields: Field[];
 }
 
 function DemoForm() {
-  const schema = z.object({ ...baseSchema, dificuldade: z.string().min(1, "Selecione uma opção") });
+  const schema = z.object({
+    ...baseSchema,
+    dificuldade: z.string().min(1, "Selecione uma opção"),
+    empresa: z.string().trim().min(2, "Informe o @ da sua empresa").max(100),
+  });
   return (
     <section id="demo" className="relative overflow-hidden bg-primary py-24 text-primary-foreground">
       <PillShape className="-right-24 -top-10 h-56 w-[28rem] animate-float-slow" tone="bg-background/8" />
@@ -353,14 +355,12 @@ function DemoForm() {
             schema={schema}
             cta="Quero minha demonstração"
             micro="Sem compromisso. Leva 1 minuto."
-            disqualify="Só eu"
             fields={[
               { name: "nome", label: "Nome", placeholder: "Seu nome" },
               { name: "whatsapp", label: "WhatsApp", type: "tel", placeholder: "(11) 99999-9999" },
               { name: "email", label: "E-mail", type: "email", placeholder: "voce@escritorio.com.br" },
-              { name: "escritorio", label: "Nome do escritório", placeholder: "Escritório" },
-              { name: "advogados", label: "Quantos advogados tem o escritório?", options: ["Só eu", "2 a 5", "6 a 15", "Mais de 15"] },
-              { name: "dificuldade", label: "Qual a maior dificuldade do financeiro do escritório hoje?", options: ["Comissões", "Contratos/reajustes", "Notas fiscais", "Fluxo de caixa", "Controle de horas"] },
+              { name: "dificuldade", label: "Qual a maior dificuldade do seu escritório?", options: ["Comissões", "Contratos/reajustes", "Notas fiscais", "Fluxo de caixa", "Controle de horas"] },
+              { name: "empresa", label: "Qual o @ da sua empresa?", placeholder: "@suaempresa" },
             ]}
           />
         </Reveal>
@@ -412,29 +412,14 @@ function FinalCta() {
     <section id="final" className="relative overflow-hidden bg-muted py-24">
       <PillShape className="-left-24 top-16 h-40 w-80" tone="bg-primary/10" />
       <PillShape className="-right-20 bottom-10 h-32 w-64 animate-float-slow" tone="bg-lime/20" />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-6 lg:grid-cols-2">
-        <div>
-          <Reveal><span className="grid h-14 w-14 animate-wiggle place-items-center rounded-lg bg-secondary text-secondary-foreground"><TrendingUp className="h-7 w-7" /></span></Reveal>
-          <Reveal delay={100}>
-            <h2 className="mt-6 text-3xl font-bold leading-tight text-foreground md:text-4xl">
-              Tenha controle sobre cada <span className="text-primary">comissão, contrato</span> e <span className="text-secondary">recebimento</span> do seu escritório.
-            </h2>
-          </Reveal>
-        </div>
-        <Reveal variant="reveal-right" delay={150}>
-          <LeadForm
-            schema={z.object(baseSchema)}
-            cta="Quero organizar meu financeiro"
-            disqualify="Apenas eu"
-            fields={[
-              { name: "nome", label: "Nome", placeholder: "Seu nome" },
-              { name: "whatsapp", label: "WhatsApp", type: "tel", placeholder: "(11) 99999-9999" },
-              { name: "email", label: "E-mail", type: "email", placeholder: "voce@escritorio.com.br" },
-              { name: "escritorio", label: "Qual o nome do seu escritório?", placeholder: "Escritório" },
-              { name: "advogados", label: "Quantos advogados atuam no seu escritório?", options: ["Apenas eu", "De 2 a 5 advogados", "De 6 a 10 advogados", "De 11 a 20 advogados", "Mais de 20 advogados"] },
-            ]}
-          />
+      <div className="relative mx-auto max-w-3xl px-6 text-center">
+        <Reveal><span className="mx-auto grid h-14 w-14 animate-wiggle place-items-center rounded-lg bg-secondary text-secondary-foreground"><TrendingUp className="h-7 w-7" /></span></Reveal>
+        <Reveal delay={100}>
+          <h2 className="mt-6 text-3xl font-bold leading-tight text-foreground md:text-4xl">
+            Tenha controle sobre cada <span className="text-primary">comissão, contrato</span> e <span className="text-secondary">recebimento</span> do seu escritório.
+          </h2>
         </Reveal>
+        <Reveal delay={200} className="mt-10 flex justify-center"><CtaButton href="#demo">Quero organizar meu financeiro</CtaButton></Reveal>
       </div>
     </section>
   );
