@@ -2,6 +2,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const { sendLead } = vi.hoisted(() => ({ sendLead: vi.fn().mockResolvedValue({ ok: true }) }));
+vi.mock("@tanstack/react-start", () => ({ useServerFn: () => sendLead }));
+vi.mock("@/lib/lead.functions", () => ({ submitLead: sendLead }));
+
 import { Route } from "@/routes/index";
 
 // jsdom has no IntersectionObserver; the page's reveal-on-scroll hook needs one.
@@ -29,7 +33,8 @@ describe("Lead form", () => {
     expect(screen.queryByText(/Quantos advogados/)).not.toBeInTheDocument();
   });
 
-  it("accepts a complete submission and shows the confirmation", () => {
+  it("accepts a complete submission and shows the confirmation", async () => {
+    window.history.replaceState({}, "", "/?utm_source=google");
     render(<Page />);
     const form = document.querySelector("form")!;
     fireEvent.change(form.querySelector('[name="nome"]')!, { target: { value: "Maria Souza" } });
@@ -38,7 +43,8 @@ describe("Lead form", () => {
     fireEvent.change(form.querySelector('[name="dificuldade"]')!, { target: { value: "Comissões" } });
     fireEvent.change(form.querySelector('[name="empresa"]')!, { target: { value: "@souzaadv" } });
     fireEvent.click(screen.getByRole("button", { name: /Quero minha demonstração/i }));
-    expect(screen.getByText("Recebemos seu pedido!")).toBeInTheDocument();
+    expect(await screen.findByText("Recebemos seu pedido!")).toBeInTheDocument();
+    expect(sendLead).toHaveBeenCalledWith({ data: { lead: { nome: "Maria Souza", whatsapp: "(11) 99999-9999", email: "maria@escritorio.com.br", dificuldade: "Comissões", empresa: "@souzaadv" }, utms: { utm_source: "google" } } });
   });
 
   it("rejects a submission missing the @ of the company", () => {

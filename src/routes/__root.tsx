@@ -54,6 +54,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
+            id="onlis-error-retry"
             onClick={() => {
               router.invalidate();
               reset();
@@ -102,9 +103,14 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
       <head>
+        <script dangerouslySetInnerHTML={{ __html: "window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});" }} />
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5XJ9CHLT" />
         <HeadContent />
       </head>
       <body>
+        <noscript>
+          <iframe title="Google Tag Manager" src="https://www.googletagmanager.com/ns.html?id=GTM-5XJ9CHLT" height="0" width="0" style={{ display: "none", visibility: "hidden" }} />
+        </noscript>
         {children}
         <Scripts />
       </body>

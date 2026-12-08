@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { z } from "zod";
+import { useServerFn } from "@tanstack/react-start";
+import { difficulties, leadSchema, utmKeys } from "@/lib/lead";
+import { submitLead } from "@/lib/lead.functions";
 import {
   ArrowRight, Check, CheckCircle2, Users, FileText, Clock, Receipt, Wallet, Percent,
   FileSignature, Timer, ArrowLeftRight, LineChart, Plus, Scale, TrendingUp, AlertTriangle,
@@ -52,9 +54,9 @@ function Pill({ children, tone = "soft" }: { children: ReactNode; tone?: "soft" 
   return <span className={`inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-normal ${tone === "light" ? "text-primary-foreground/70" : "text-muted-foreground"}`}><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-secondary" />{children}</span>;
 }
 
-function CtaButton({ children, href = "#demo", variant = "lime" }: { children: ReactNode; href?: string; variant?: "lime" | "light" }) {
+function CtaButton({ id, children, href = "#demo", variant = "lime" }: { id: string; children: ReactNode; href?: string; variant?: "lime" | "light" }) {
   return <Button asChild variant={variant === "lime" ? "secondary" : "outline"} className="group h-auto min-h-12 max-w-full whitespace-normal rounded-md px-6 py-4 text-left text-sm font-semibold shadow-cta transition-transform hover:-translate-y-0.5">
-    <a href={href}>{children}<ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" /></a>
+    <a id={id} href={href}>{children}<ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" /></a>
   </Button>;
 }
 
@@ -76,16 +78,16 @@ function Header() {
   return (
     <header className={`fixed inset-x-0 top-0 z-50 transition-all ${scrolled ? "border-b border-border bg-background/95 py-3 backdrop-blur" : "border-b border-border bg-background/95 py-4"}`}>
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6">
-        <a href="#top" className="flex items-center gap-3">
+        <a id="onlis-nav-home" href="#top" className="flex items-center gap-3">
           <Logo className="text-foreground" />
         </a>
         <nav className="hidden items-center gap-8 text-sm font-medium text-foreground md:flex">
-          <a href="#dor" className="hover:text-primary">O problema</a>
-          <a href="#solucao" className="hover:text-primary">Funcionalidades</a>
-          <a href="#case" className="hover:text-primary">Resultado</a>
-          <a href="#faq" className="hover:text-primary">FAQ</a>
+          <a id="onlis-nav-problema" href="#dor" className="hover:text-primary">O problema</a>
+          <a id="onlis-nav-funcionalidades" href="#solucao" className="hover:text-primary">Funcionalidades</a>
+          <a id="onlis-nav-resultado" href="#case" className="hover:text-primary">Resultado</a>
+          <a id="onlis-nav-faq" href="#faq" className="hover:text-primary">FAQ</a>
         </nav>
-        <Button asChild variant="secondary" className="h-auto max-w-[155px] whitespace-normal rounded-md px-4 py-2.5 text-xs font-semibold sm:max-w-none"><a href="#demo">Quero uma demonstração</a></Button>
+        <Button asChild variant="secondary" className="h-auto max-w-[155px] whitespace-normal rounded-md px-4 py-2.5 text-xs font-semibold sm:max-w-none"><a id="onlis-cta-header" href="#demo">Quero uma demonstração</a></Button>
       </div>
     </header>
   );
@@ -108,7 +110,7 @@ function Hero() {
               Comissões, contratos, horas, notas fiscais e fluxo de caixa em um só sistema. Sem planilha, sem ferramenta genérica, sem fechamento que leva semanas.
             </p>
           </Reveal>
-          <Reveal delay={300} className="mt-8"><CtaButton>Quero ver o ContaLexx funcionando</CtaButton></Reveal>
+          <Reveal delay={300} className="mt-8"><CtaButton id="onlis-cta-hero">Quero ver o ContaLexx funcionando</CtaButton></Reveal>
           <Reveal delay={400}>
             <ul className="mt-8 flex flex-col gap-3 text-sm text-foreground sm:max-w-xl sm:gap-3">
               {["Feito exclusivamente para escritórios de advocacia", "Comissões calculadas automaticamente", "Mais de 20 anos de experiência em sistemas de gestão"].map((s) => (
@@ -209,7 +211,7 @@ function Solution() {
           })}
         </div>
         <Reveal className="mt-14"><img src={dashboard.url} alt="Dashboard financeiro do ContaLexx" loading="lazy" className="w-full rounded-lg border border-border shadow-card" /></Reveal>
-        <Reveal className="mt-12 flex justify-center"><CtaButton>Quero uma demonstração</CtaButton></Reveal>
+        <Reveal className="mt-12 flex justify-center"><CtaButton id="onlis-cta-funcionalidades">Quero uma demonstração</CtaButton></Reveal>
       </div>
     </section>
   );
@@ -257,77 +259,87 @@ function Case() {
   );
 }
 
-const baseSchema = {
-  nome: z.string().trim().min(2, "Informe seu nome").max(100),
-  whatsapp: z.string().trim().regex(/^[\d\s()+-]{10,20}$/, "WhatsApp inválido"),
-  email: z.string().trim().email("E-mail inválido").max(255),
-};
+type Field = { name: string; label: string; type?: string; options?: readonly string[]; placeholder?: string };
 
-type Field = { name: string; label: string; type?: string; options?: string[]; placeholder?: string };
-
-function LeadForm({ fields, schema, cta, disqualify, micro }: { fields: Field[]; schema: z.ZodTypeAny; cta: string; disqualify?: string; micro?: string }) {
+function LeadForm({ fields, cta, micro }: { fields: Field[]; cta: string; micro?: string }) {
+  const sendLead = useServerFn(submitLead);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState<"idle" | "ok" | "dq">("idle");
-  const ref = useRef<HTMLFormElement>(null);
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const form = ref.current;
-    if (!form) return;
-    const data = Object.fromEntries(new FormData(form).entries());
-    const r = schema.safeParse(data);
-    if (!r.success) {
-      const errs: Record<string, string> = {};
-      r.error.issues.forEach((i) => (errs[String(i.path[0])] = i.message));
-      setErrors(errs); return;
+  const [status, setStatus] = useState<"idle" | "sending" | "ok">("idle");
+  const [sendError, setSendError] = useState(false);
+  const sending = useRef(false);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending.current) return;
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    const result = leadSchema.safeParse(data);
+    if (!result.success) {
+      const fields: Record<string, string> = {};
+      result.error.issues.forEach((issue) => (fields[String(issue.path[0])] = issue.message));
+      setErrors(fields);
+      return;
     }
+
+    sending.current = true;
     setErrors({});
-    setStatus(Boolean(disqualify) && data["advogados"] === disqualify ? "dq" : "ok");
+    setSendError(false);
+    setStatus("sending");
+    try {
+      const search = new URLSearchParams(window.location.search);
+      const utms = Object.fromEntries(utmKeys.flatMap((key) => {
+        const value = search.get(key);
+        return value ? [[key, value.slice(0, 500)]] : [];
+      }));
+      const response = await sendLead({ data: { lead: result.data, utms } });
+      if (!response.ok) throw new Error("Lead delivery failed");
+      setStatus("ok");
+      const target = window as Window & { dataLayer?: Record<string, unknown>[] };
+      (target.dataLayer ??= []).push({ event: "generate_lead", form_id: "onlis-demo-form" });
+    } catch {
+      setStatus("idle");
+      setSendError(true);
+    } finally {
+      sending.current = false;
+    }
   }
-  if (status !== "idle")
+
+  if (status === "ok")
     return (
       <div className="rounded-lg bg-card p-10 text-center shadow-card">
         <span className="mx-auto grid h-16 w-16 animate-wiggle place-items-center rounded-full bg-lime-soft"><Check className="h-8 w-8 text-foreground" /></span>
-        <h3 className="mt-6 text-2xl font-bold text-foreground">{status === "ok" ? "Recebemos seu pedido!" : "Obrigado pelo interesse!"}</h3>
-        <p className="mt-3 text-muted-foreground">
-          {status === "ok"
-            ? "Um especialista entra em contato em breve para mostrar o ContaLexx na prática."
-            : "O ContaLexx foi feito para escritórios com 2 ou mais advogados. Quando sua equipe crescer, estaremos aqui."}
-        </p>
+        <h3 className="mt-6 text-2xl font-bold text-foreground">Recebemos seu pedido!</h3>
+        <p className="mt-3 text-muted-foreground">Um especialista entra em contato em breve para mostrar o ContaLexx na prática.</p>
       </div>
     );
   const input = "w-full rounded-md border border-input bg-background px-4 py-3.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15";
   return (
-    <form ref={ref} onSubmit={submit} noValidate className="rounded-lg bg-card p-7 shadow-card md:p-9">
+    <form id="onlis-demo-form" onSubmit={submit} aria-busy={status === "sending"} noValidate className="rounded-lg bg-card p-7 shadow-card md:p-9">
       <div className="grid gap-4 md:grid-cols-2">
         {fields.map((f) => (
           <label key={f.name} className={`block ${f.options ? "md:col-span-2" : ""}`}>
             <span className="mb-1.5 block text-sm font-semibold text-foreground">{f.label}</span>
             {f.options ? (
-              <select name={f.name} defaultValue="" className={input}>
+              <select id={`onlis-demo-${f.name}`} aria-invalid={!!errors[f.name]} name={f.name} defaultValue="" className={input}>
                 <option value="" disabled>Selecione</option>
                 {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             ) : (
-              <input name={f.name} type={f.type ?? "text"} placeholder={f.placeholder} maxLength={255} className={input} />
+              <input id={`onlis-demo-${f.name}`} aria-invalid={!!errors[f.name]} name={f.name} type={f.type ?? "text"} placeholder={f.placeholder} maxLength={255} className={input} />
             )}
             {errors[f.name] && <span className="mt-1 block text-xs text-destructive">{errors[f.name]}</span>}
           </label>
         ))}
       </div>
-      <Button type="submit" variant="secondary" className="group mt-7 flex h-auto w-full items-center justify-center gap-3 whitespace-normal rounded-md px-6 py-4 font-semibold shadow-cta transition hover:-translate-y-1">
-        {cta}<ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+      <Button id="onlis-demo-submit" disabled={status === "sending"} type="submit" variant="secondary" className="group mt-7 flex h-auto w-full items-center justify-center gap-3 whitespace-normal rounded-md px-6 py-4 font-semibold shadow-cta transition hover:-translate-y-1">
+        {status === "sending" ? "Enviando…" : cta}<ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
       </Button>
+      {sendError && <p role="alert" className="mt-3 text-sm text-destructive">Não foi possível enviar agora. Seus dados continuam aqui para você tentar novamente.</p>}
       {micro && <p className="mt-3 text-center text-xs text-muted-foreground">{micro}</p>}
     </form>
   );
 }
 
 function DemoForm() {
-  const schema = z.object({
-    ...baseSchema,
-    dificuldade: z.string().min(1, "Selecione uma opção"),
-    empresa: z.string().trim().min(2, "Informe o @ da sua empresa").max(100),
-  });
   return (
     <section id="demo" className="relative overflow-hidden bg-primary py-24 text-primary-foreground">
       <PillShape className="-right-24 -top-10 h-56 w-[28rem] animate-float-slow" tone="bg-background/8" />
@@ -352,15 +364,14 @@ function DemoForm() {
         </div>
         <Reveal variant="reveal-right" delay={150}>
           <LeadForm
-            schema={schema}
             cta="Quero minha demonstração"
             micro="Sem compromisso. Leva 1 minuto."
             fields={[
               { name: "nome", label: "Nome", placeholder: "Seu nome" },
               { name: "whatsapp", label: "WhatsApp", type: "tel", placeholder: "(11) 99999-9999" },
               { name: "email", label: "E-mail", type: "email", placeholder: "voce@escritorio.com.br" },
-              { name: "dificuldade", label: "Qual a maior dificuldade do seu escritório?", options: ["Comissões", "Contratos/reajustes", "Notas fiscais", "Fluxo de caixa", "Controle de horas"] },
               { name: "empresa", label: "Qual o @ da sua empresa?", placeholder: "@suaempresa" },
+              { name: "dificuldade", label: "Qual a maior dificuldade do seu escritório?", options: difficulties },
             ]}
           />
         </Reveal>
@@ -391,7 +402,7 @@ function Faq() {
           {faqs.map(([q, a], i) => (
             <Reveal key={q} delay={i * 80}>
               <div className={`rounded-lg border transition ${open === i ? "border-primary bg-primary-soft" : "border-border bg-card"}`}>
-                <Button variant="ghost" onClick={() => setOpen(open === i ? -1 : i)} className="flex h-auto w-full items-center justify-between gap-4 whitespace-normal p-6 text-left font-semibold text-foreground" aria-expanded={open === i}>
+                <Button id={`onlis-faq-${i + 1}`} type="button" variant="ghost" onClick={() => setOpen(open === i ? -1 : i)} className="flex h-auto w-full items-center justify-between gap-4 whitespace-normal p-6 text-left font-semibold text-foreground" aria-expanded={open === i}>
                   {q}
                   <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full transition-transform ${open === i ? "rotate-45 bg-secondary text-secondary-foreground" : "bg-primary-soft text-primary"}`}><Plus className="h-4 w-4" /></span>
                 </Button>
@@ -419,7 +430,7 @@ function FinalCta() {
             Tenha controle sobre cada <span className="text-primary">comissão, contrato</span> e <span className="text-secondary">recebimento</span> do seu escritório.
           </h2>
         </Reveal>
-        <Reveal delay={200} className="mt-10 flex justify-center"><CtaButton href="#demo">Quero organizar meu financeiro</CtaButton></Reveal>
+        <Reveal delay={200} className="mt-10 flex justify-center"><CtaButton id="onlis-cta-final" href="#demo">Quero organizar meu financeiro</CtaButton></Reveal>
       </div>
     </section>
   );
