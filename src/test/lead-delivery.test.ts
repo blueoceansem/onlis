@@ -22,3 +22,21 @@ it("envia respostas, UTMs e horário de Brasília em JSON", async () => {
     convertido_em: now.toISOString(), fuso_horario: "America/Sao_Paulo",
   });
 });
+
+it("diferencia configuração ausente de uma rejeição do Make", async () => {
+  const lead = { nome: "Maria Teste", email: "maria@example.com", whatsapp: "(11) 99999-9999", empresa: "@teste", dificuldade: "Comissões" };
+  const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
+  vi.stubGlobal("fetch", fetchMock);
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    vi.stubEnv("ONLIS_MAKE_WEBHOOK_URL", "");
+    expect(await deliverLead(lead, {})).toEqual({ ok: false, reason: "configuration" });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    vi.stubEnv("ONLIS_MAKE_WEBHOOK_URL", " https://example.com/webhook ");
+    expect(await deliverLead(lead, {})).toEqual({ ok: false, reason: "webhook" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  } finally {
+    log.mockRestore();
+  }
+});

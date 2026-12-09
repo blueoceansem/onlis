@@ -5,8 +5,11 @@ type Lead = z.infer<typeof leadSchema>;
 type Utms = Partial<Record<(typeof utmKeys)[number], string>>;
 
 export async function deliverLead(lead: Lead, utms: Utms, now = new Date()) {
-  const webhook = process.env["ONLIS_MAKE_WEBHOOK_URL"];
-  if (!webhook) return { ok: false as const };
+  const webhook = process.env["ONLIS_MAKE_WEBHOOK_URL"]?.trim();
+  if (!webhook || !URL.canParse(webhook) || new URL(webhook).protocol !== "https:") {
+    console.error("Onlis lead delivery: missing or invalid ONLIS_MAKE_WEBHOOK_URL");
+    return { ok: false as const, reason: "configuration" as const };
+  }
 
   const timeZone = "America/Sao_Paulo";
   const payload = {
@@ -26,8 +29,11 @@ export async function deliverLead(lead: Lead, utms: Utms, now = new Date()) {
       redirect: "error",
       signal: AbortSignal.timeout(12000),
     });
-    return { ok: response.ok };
+    if (response.ok) return { ok: true as const };
+    console.error("Onlis lead delivery: webhook rejected the request", response.status);
+    return { ok: false as const, reason: "webhook" as const };
   } catch {
-    return { ok: false as const };
+    console.error("Onlis lead delivery: webhook request failed or timed out");
+    return { ok: false as const, reason: "webhook" as const };
   }
 }

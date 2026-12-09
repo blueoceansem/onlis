@@ -265,7 +265,7 @@ function LeadForm({ fields, cta, micro }: { fields: Field[]; cta: string; micro?
   const sendLead = useServerFn(submitLead);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "ok">("idle");
-  const [sendError, setSendError] = useState(false);
+  const [sendError, setSendError] = useState("");
   const sending = useRef(false);
 
   function validate(form: HTMLFormElement) {
@@ -288,7 +288,7 @@ function LeadForm({ fields, cta, micro }: { fields: Field[]; cta: string; micro?
 
     sending.current = true;
     setErrors({});
-    setSendError(false);
+    setSendError("");
     setStatus("sending");
     try {
       const search = new URLSearchParams(window.location.search);
@@ -297,16 +297,23 @@ function LeadForm({ fields, cta, micro }: { fields: Field[]; cta: string; micro?
         return value ? [[key, value.slice(0, 500)]] : [];
       }));
       const response = await sendLead({ data: { lead: result.data, utms } });
-      if (!response.ok) throw new Error("Lead delivery failed");
-      setStatus("ok");
-      const target = window as Window & { dataLayer?: Record<string, unknown>[] };
-      (target.dataLayer ??= []).push({ event: "generate_lead", form_id: "onlis-demo-form" });
+      if (!response.ok) {
+        setStatus("idle");
+        setSendError(response.reason === "configuration"
+          ? "O formulário está temporariamente indisponível. Seus dados continuam aqui."
+          : "Não foi possível enviar agora. Seus dados continuam aqui para você tentar novamente.");
+        return;
+      }
     } catch {
       setStatus("idle");
-      setSendError(true);
+      setSendError("Não foi possível enviar agora. Seus dados continuam aqui para você tentar novamente.");
+      return;
     } finally {
       sending.current = false;
     }
+    setStatus("ok");
+    const target = window as Window & { dataLayer?: Record<string, unknown>[] };
+    (target.dataLayer ??= []).push({ event: "generate_lead", form_id: "onlis-demo-form" });
   }
 
   if (status === "ok")
@@ -340,7 +347,6 @@ function LeadForm({ fields, cta, micro }: { fields: Field[]; cta: string; micro?
                 minLength={f.name === "nome" || f.name === "empresa" ? 2 : undefined}
                 maxLength={f.name === "nome" || f.name === "empresa" ? 100 : 255}
                 autoComplete={f.name === "nome" ? "name" : f.type === "tel" ? "tel" : f.type === "email" ? "email" : undefined}
-                pattern={f.type === "tel" ? String.raw`\([1-9][0-9]\) [0-9]{4,5}-[0-9]{4}` : undefined}
                 onChange={f.type === "tel" ? (event) => {
                   event.currentTarget.value = formatWhatsApp(event.currentTarget.value);
                 } : undefined}
@@ -354,7 +360,7 @@ function LeadForm({ fields, cta, micro }: { fields: Field[]; cta: string; micro?
       <Button id="onlis-demo-submit" disabled={status === "sending"} type="submit" variant="secondary" className="group mt-7 flex h-auto w-full items-center justify-center gap-3 whitespace-normal rounded-md px-6 py-4 font-semibold shadow-cta transition hover:-translate-y-1">
         {status === "sending" ? "Enviando…" : cta}<ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
       </Button>
-      {sendError && <p role="alert" className="mt-3 text-sm text-destructive">Não foi possível enviar agora. Seus dados continuam aqui para você tentar novamente.</p>}
+      {sendError && <p role="alert" className="mt-3 text-sm text-destructive">{sendError}</p>}
       {micro && <p className="mt-3 text-center text-xs text-muted-foreground">{micro}</p>}
     </form>
   );
