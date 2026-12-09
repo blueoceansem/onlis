@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { difficulties, leadSchema, utmKeys } from "@/lib/lead";
+import { difficulties, formatWhatsApp, leadSchema, utmKeys } from "@/lib/lead";
 import { submitLead } from "@/lib/lead.functions";
 import {
   ArrowRight, Check, CheckCircle2, Users, FileText, Clock, Receipt, Wallet, Percent,
@@ -268,17 +268,23 @@ function LeadForm({ fields, cta, micro }: { fields: Field[]; cta: string; micro?
   const [sendError, setSendError] = useState(false);
   const sending = useRef(false);
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (sending.current) return;
-    const data = Object.fromEntries(new FormData(event.currentTarget));
+  function validate(form: HTMLFormElement) {
+    const data = Object.fromEntries(new FormData(form));
     const result = leadSchema.safeParse(data);
     if (!result.success) {
       const fields: Record<string, string> = {};
       result.error.issues.forEach((issue) => (fields[String(issue.path[0])] = issue.message));
       setErrors(fields);
-      return;
     }
+    return result;
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (sending.current) return;
+    const result = validate(event.currentTarget);
+    if (!result.success) return;
 
     sending.current = true;
     setErrors({});
@@ -313,18 +319,33 @@ function LeadForm({ fields, cta, micro }: { fields: Field[]; cta: string; micro?
     );
   const input = "w-full rounded-md border border-input bg-background px-4 py-3.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15";
   return (
-    <form id="onlis-demo-form" onSubmit={submit} aria-busy={status === "sending"} noValidate className="rounded-lg bg-card p-7 shadow-card md:p-9">
+    <form id="onlis-demo-form" onSubmit={submit} aria-busy={status === "sending"} onInvalid={(event) => validate(event.currentTarget)} className="rounded-lg bg-card p-7 shadow-card md:p-9">
       <div className="grid gap-4 md:grid-cols-2">
         {fields.map((f) => (
           <label key={f.name} className={`block ${f.options ? "md:col-span-2" : ""}`}>
             <span className="mb-1.5 block text-sm font-semibold text-foreground">{f.label}</span>
             {f.options ? (
-              <select id={`onlis-demo-${f.name}`} aria-invalid={!!errors[f.name]} name={f.name} defaultValue="" className={input}>
+              <select required id={`onlis-demo-${f.name}`} aria-invalid={!!errors[f.name]} name={f.name} defaultValue="" className={input}>
                 <option value="" disabled>Selecione</option>
                 {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             ) : (
-              <input id={`onlis-demo-${f.name}`} aria-invalid={!!errors[f.name]} name={f.name} type={f.type ?? "text"} placeholder={f.placeholder} maxLength={255} className={input} />
+              <input
+                id={`onlis-demo-${f.name}`}
+                aria-invalid={!!errors[f.name]}
+                name={f.name}
+                type={f.type ?? "text"}
+                placeholder={f.placeholder}
+                required
+                minLength={f.name === "nome" || f.name === "empresa" ? 2 : undefined}
+                maxLength={f.name === "nome" || f.name === "empresa" ? 100 : 255}
+                autoComplete={f.name === "nome" ? "name" : f.type === "tel" ? "tel" : f.type === "email" ? "email" : undefined}
+                pattern={f.type === "tel" ? String.raw`\([1-9][0-9]\) [0-9]{4,5}-[0-9]{4}` : undefined}
+                onChange={f.type === "tel" ? (event) => {
+                  event.currentTarget.value = formatWhatsApp(event.currentTarget.value);
+                } : undefined}
+                className={input}
+              />
             )}
             {errors[f.name] && <span className="mt-1 block text-xs text-destructive">{errors[f.name]}</span>}
           </label>
